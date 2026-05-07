@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ViralIq</title>
+    <link rel="stylesheet" href="viraliq.css" />
+  </head>
+  <body>
+    <div class="app">
+      <div class="top-bar">
+        <div class="logo">
+          <svg viewBox="0 0 24 16" width="20" height="14">
+            <path
+              d="M23.5 2.5s-.3-2-1.2-2.8c-1.1-1.2-2.4-1.2-3-1.3C16.6-2 12 -2 12 -2s-4.6 0-7.3.4c-.6.1-1.9.1-3 1.3C.8.5.5 2.5.5 2.5S.2 4.8.2 7.1v2.2c0 2.3.3 4.5.3 4.5s.3 2 1.2 2.8c1.1 1.2 2.6 1.1 3.3 1.2C7.2 18 12 18 12 18s4.6 0 7.3-.3c.6-.1 1.9-.1 3-1.3.9-.8 1.2-2.8 1.2-2.8s.3-2.3.3-4.5V7.1c0-2.3-.3-4.6-.3-4.6z"
+            />
+            <path fill="#ff0000" d="M0 0h24v16H0z" />
+            <path fill="white" d="M9.5 11.5v-7l6.5 3.5z" />
+          </svg>
+        </div>
+        <div>
+          <h1>ViralIq</h1>
+          <span>Extract &amp; analyze latest Shorts — Excel-ready output</span>
+        </div>
+      </div>
+
+      <div class="input-card">
+        <div class="input-row">
+          <div>
+            <label>YouTube Data API v3 Key</label>
+            <input
+              type="text"
+              id="apiKey"
+              placeholder="AIzaSy... (get from console.cloud.google.com)"
+            />
+          </div>
+          <div>
+            <label>Channel URL or @Handle or Channel ID</label>
+            <input
+              type="text"
+              id="channelUrl"
+              placeholder="@channelname  or  youtube.com/c/...  or  UCxxxxx"
+            />
+          </div>
+        </div>
+        <div class="input-row">
+          <div>
+            <label>Max Shorts to fetch</label>
+            <select id="maxResults">
+              <option value="25">25 Shorts</option>
+              <option value="50" selected>50 Shorts</option>
+              <option value="75">75 Shorts</option>
+              <option value="100">100 Shorts</option>
+            </select>
+          </div>
+          <div>
+            <label>Sort results by</label>
+            <select id="sortBy">
+              <option value="date">Upload Date (newest)</option>
+              <option value="views">Views (highest)</option>
+              <option value="engagement">Engagement Rate</option>
+              <option value="virality">Virality Tag</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-primary" id="fetchBtn" onclick="startFetch()">
+            Fetch &amp; Analyze Shorts
+          </button>
+          <button
+            class="btn-green"
+            id="exportBtn"
+            onclick="exportCSV()"
+            style="display: none"
+          >
+            Export CSV (Excel)
+          </button>
+          <button onclick="clearAll()">Clear</button>
+        </div>
+        <div id="progressWrap" style="display: none">
+          <div class="progress" style="margin-top: 12px">
+            <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+          </div>
+          <div
+            style="font-size: 11px; color: var(--text3); margin-top: 4px"
+            id="progressText"
+          >
+            Initializing...
+          </div>
+        </div>
+        <div class="api-note">
+          <strong>How to get API key:</strong> Go to
+          <a href="https://console.cloud.google.com/" target="_blank"
+            >console.cloud.google.com</a
+          >
+          → Create project → Enable "YouTube Data API v3" → Credentials → Create
+          API Key. It's free (10,000 units/day quota).
+        </div>
+      </div>
+
+      <div id="errorBox" class="error" style="display: none"></div>
+
+      <div id="statsRow" class="stats-row" style="display: none">
+        <div class="stat-card">
+          <div class="stat-label">Total Shorts</div>
+          <div class="stat-val" id="s-total">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Avg Views</div>
+          <div class="stat-val" id="s-avgviews">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Avg Engagement</div>
+          <div class="stat-val" id="s-avgeng">0%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Viral Videos</div>
+          <div class="stat-val" id="s-viral">0</div>
+          <div class="stat-sub">over 100K views</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Top Category</div>
+          <div class="stat-val" id="s-topcat" style="font-size: 14px">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Top Emotion</div>
+          <div class="stat-val" id="s-topemo" style="font-size: 14px">—</div>
+        </div>
+      </div>
+
+      <div id="tableSection" style="display: none">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+          "
+        >
+          <div style="font-size: 13px; font-weight: 500; color: var(--text)">
+            Results
+          </div>
+          <div class="filter-bar">
+            <span class="filter-label">Filter:</span>
+            <select id="filterViral" onchange="applyFilters()">
+              <option value="">All virality</option>
+              <option value="Viral">Viral</option>
+              <option value="Average">Average</option>
+              <option value="Flop">Flop</option>
+            </select>
+            <select id="filterType" onchange="applyFilters()">
+              <option value="">All types</option>
+              <option value="Talking">Talking</option>
+              <option value="Text">Text</option>
+              <option value="Podcast">Podcast</option>
+              <option value="Meme">Meme</option>
+            </select>
+            <select id="filterEmo" onchange="applyFilters()">
+              <option value="">All emotions</option>
+              <option value="Motivation">Motivation</option>
+              <option value="Fear">Fear</option>
+              <option value="Informational">Informational</option>
+              <option value="Urgency">Urgency</option>
+            </select>
+            <input
+              type="text"
+              id="searchBox"
+              placeholder="Search title..."
+              style="width: 140px; padding: 6px 10px; font-size: 12px"
+              oninput="applyFilters()"
+            />
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="dataTable">
+            <thead>
+              <tr>
+                <th class="col-num">#</th>
+                <th class="col-title" onclick="sortTable('title')">
+                  # Title <span class="sort-arrow">↕</span>
+                </th>
+                <th class="col-date" onclick="sortTable('date')">
+                  Date <span class="sort-arrow">↕</span>
+                </th>
+                <th class="col-time">Time</th>
+                <th class="col-dur" onclick="sortTable('duration')">
+                  Dur(s) <span class="sort-arrow">↕</span>
+                </th>
+                <th class="col-views" onclick="sortTable('views')">
+                  Views <span class="sort-arrow">↕</span>
+                </th>
+                <th class="col-likes" onclick="sortTable('likes')">
+                  Likes <span class="sort-arrow">↕</span>
+                </th>
+                <th class="col-cmt" onclick="sortTable('comments')">
+                  Comments <span class="sort-arrow">↕</span>
+                </th>
+                <th class="col-eng" onclick="sortTable('engagement')">
+                  Eng% <span class="sort-arrow">↕</span>
+                </th>
+                <th class="col-hook">Hook</th>
+                <th class="col-type">Content Type</th>
+                <th class="col-topic">Topic</th>
+                <th class="col-emo">Emotion</th>
+                <th class="col-cta">CTA</th>
+                <th class="col-viral" onclick="sortTable('virality')">
+                  Virality <span class="sort-arrow">↕</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div
+          style="font-size: 11px; color: var(--text3); margin-top: 8px"
+          id="rowCount"
+        ></div>
+      </div>
+
+      <div id="statusBox" class="status">
+        <div class="icon">🎬</div>
+        <div style="font-size: 14px; font-weight: 500; margin-bottom: 4px">
+          Enter your API Key and Channel URL
+        </div>
+        <div style="font-size: 12px">
+          Fetch up to 100 Shorts with full analytics
+        </div>
+      </div>
+    </div>
+
+    <script src="viraliq.js"></script>
+  </body>
+</html>
+
+<!-- key= AIzaSyCHsIzSmFakOez218GC4plhpY__SziWM-E -->
