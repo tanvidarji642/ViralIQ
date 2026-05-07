@@ -73,7 +73,7 @@ youtube-shorts-analyzer/
 ## 1. Clone the Project
 
 ```bash
-git clone https://github.com/yourusername/viraliq.git
+git clone https://github.com/tanvidarji642/ViralIQ.git
 ```
 
 ---
